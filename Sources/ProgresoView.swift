@@ -12,39 +12,35 @@ struct ProgresoView: View {
                 VStack(spacing: 16) {
                     let m = store.weekCounts()
                     let thisW = m[ymd(weekStart(Date()))] ?? 0
-                    HStack(spacing: 12) {
-                        stat("flame.fill", .orange, "\(store.streak)", "semanas de racha")
-                        stat("dumbbell.fill", .blue, "\(store.data.sessions.count)", "veces que has ido")
-                        stat("calendar", .green, "\(thisW)/4", "esta semana")
-                    }
-                    bars(m)
-                    history
+                    Coach(mood: store.streak > 0 ? .feliz : .serio, lines: store.streak > 0 ? ["¡Esa racha va linda! No me la dañes.", "Así me gusta, constancia."] : ["La racha empieza con un día. Uno.", "Cero por ahora. Tiene arreglo."])
+                    Hero(icon: "flame.fill") {
+                        Text("\(store.streak)").font(.system(size: 64, weight: .bold, design: .rounded))
+                        Text(store.streak == 1 ? "semana de racha" : "semanas de racha").font(.headline)
+                        HStack {
+                            Stat(value: "\(store.data.sessions.count)", label: "veces que has ido")
+                            Stat(value: "\(thisW)/4", label: "esta semana")
+                        }.padding(.top, DS.s2)
+                    }.appear(0)
+                    bars(m).appear(1)
+                    history.appear(2)
                     weightsCard
                     VStack(spacing: 0) {
-                        actionRow("calendar.badge.plus", .blue, "Registrar un día que olvidé") { showPast = true }
+                        actionRow("calendar.badge.plus", DS.accent, "Registrar un día que olvidé") { showPast = true }
                         Divider().padding(.leading, 52)
-                        actionRow("moon.zzz.fill", .orange, "Programar descanso") { showOff = true }
+                        actionRow("moon.zzz.fill", DS.accent, "Programar descanso") { showOff = true }
                         Divider().padding(.leading, 52)
                         actionRow("trash.fill", .red, "Borrar la última sesión") { store.undoLast() }
                     }
                     .padding(.horizontal, 16)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.radius, style: .continuous))
                 }.padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(DS.bg.ignoresSafeArea())
             .navigationTitle("Progreso")
             .onAppear { withAnimation(.spring(response: 0.8, dampingFraction: 0.75)) { grown = true } }
         }
         .sheet(isPresented: $showPast) { PastSheet().environmentObject(store) }
         .sheet(isPresented: $showOff) { OffSheet().environmentObject(store) }
-    }
-
-    private func stat(_ icon: String, _ color: Color, _ big: String, _ small: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon).foregroundColor(color).font(.title3)
-            Text(big).font(.system(size: 30, weight: .bold, design: .rounded))
-            Text(small).font(.caption).foregroundColor(.secondary)
-        }.card()
     }
 
     private func bars(_ m: [String: Int]) -> some View {
@@ -56,13 +52,14 @@ struct ProgresoView: View {
                     let w = addDays(now, -7 * (7 - i))
                     let n = m[ymd(w)] ?? 0
                     VStack(spacing: 6) {
+                        Text(n > 0 ? "\(n)" : " ").font(.caption.bold()).foregroundColor(DS.accent)
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(n >= 3 ? Color.blue : Color(.tertiarySystemFill))
+                            .fill(n >= 3 ? DS.accent : Color.white.opacity(0.16))
                             .frame(height: grown ? max(6, CGFloat(n) * 24) : 6)
                         Text(dm(ymd(w))).font(.system(size: 10)).foregroundColor(.secondary)
                     }.frame(maxWidth: .infinity)
                 }
-            }.frame(height: 130, alignment: .bottom)
+            }.frame(height: 160, alignment: .bottom)
         }.card()
     }
 
@@ -72,10 +69,10 @@ struct ProgresoView: View {
             if store.data.sessions.isEmpty { Text("Aún no hay sesiones. Empieza desde Hoy.").foregroundColor(.secondary) }
             ForEach(Array(store.data.sessions.suffix(7).reversed())) { s in
                 HStack {
-                    Image(systemName: "checkmark.circle.fill").foregroundColor(.green)
+                    IconTile(icon: DS.dayIcons[s.day])
                     VStack(alignment: .leading) {
                         Text("Día \(s.day + 1)").font(.body.weight(.medium))
-                        Text(routine[s.day].title).font(.footnote).foregroundColor(.secondary)
+                        Text(routine[s.day].displayTitle).font(.footnote).foregroundColor(.secondary)
                     }
                     Spacer()
                     Text(dm(s.date)).foregroundColor(.secondary)
@@ -106,7 +103,7 @@ struct ProgresoView: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: icon).foregroundColor(.white).frame(width: 30, height: 30)
-                    .background(color, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(color == .red ? Color.red : Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 Text(title).foregroundColor(.primary)
                 Spacer()
                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundColor(Color(.tertiaryLabel))

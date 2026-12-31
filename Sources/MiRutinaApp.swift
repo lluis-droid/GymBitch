@@ -15,13 +15,8 @@ struct RootView: View {
             RoutineView().tabItem { Label("Rutina", systemImage: "list.bullet.rectangle") }
             ProgresoView().tabItem { Label("Progreso", systemImage: "chart.bar.fill") }
         }
+        .tint(DS.accent)
+        .preferredColorScheme(.dark)
     }
 }
 
-extension View {
-    func card() -> some View {
-        self.padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-}

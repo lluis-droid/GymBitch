@@ -1,5 +1,5 @@
 import SwiftUI
-
+import Combine
 struct WorkoutView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
@@ -18,14 +18,14 @@ struct WorkoutView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color(.systemBackground).ignoresSafeArea()
+            DS.bg.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundColor(.secondary) }
+                    Button { dismiss() } label: { Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44).glass(Circle()) }.accessibilityLabel("Cerrar")
                     Spacer()
                     Text("\(page + 1) de \(items.count)").font(.subheadline.weight(.semibold)).foregroundColor(.secondary)
                     Spacer()
-                    Image(systemName: "xmark.circle.fill").font(.title2).opacity(0)
+                    Color.clear.frame(width: 44, height: 44)
                 }.padding(.horizontal, 20).padding(.top, 12)
                 ProgressView(value: Double(page + 1), total: Double(items.count)).padding(.horizontal, 20).padding(.top, 10)
                     .animation(.spring(response: 0.5), value: page)
@@ -34,15 +34,17 @@ struct WorkoutView: View {
                         exercisePage(e).tag(i)
                     }
                 }.tabViewStyle(.page(indexDisplayMode: .never))
-                HStack(spacing: 12) {
-                    Button { skipped.insert(items[page].id); next() } label: { Text("Saltar").frame(maxWidth: .infinity) }
-                        .buttonStyle(.bordered)
-                    Button { next() } label: { Text(page == items.count - 1 ? "Terminar día" : "Siguiente").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent)
-                }.controlSize(.large).padding(.horizontal, 20).padding(.bottom, 16)
+                HStack(spacing: DS.s2) {
+                    Button { skipped.insert(items[page].id); next() } label: {
+                        Text("Saltar").font(.headline).frame(width: 112, height: 56).glass(Capsule())
+                    }.buttonStyle(PressStyle())
+                    Button { next() } label: {
+                        PrimaryLabel(title: page == items.count - 1 ? "Terminar día" : "Siguiente", icon: page == items.count - 1 ? "flag.checkered" : "arrow.right")
+                    }.buttonStyle(PressStyle())
+                }.padding(.horizontal, DS.s3).padding(.bottom, DS.s2)
             }
-            if rest > 0 { restPill.padding(.bottom, 100).transition(.move(edge: .bottom).combined(with: .opacity)) }
-            if let t = toast { Text(t).font(.headline).padding(.horizontal, 18).padding(.vertical, 12).background(.ultraThinMaterial, in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 60).transition(.move(edge: .top).combined(with: .opacity)) }
+            if rest > 0 { restPill.padding(.bottom, 88).transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if let t = toast { Text(t).font(.headline).padding(.horizontal, 18).padding(.vertical, 12).glass(Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 60).transition(.move(edge: .top).combined(with: .opacity)) }
         }
         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: rest > 0)
         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: toast)
@@ -58,7 +60,7 @@ struct WorkoutView: View {
             Button("Saltar") { rest = 0 }
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
-        .background(.regularMaterial, in: Capsule())
+        .glass(Capsule())
     }
 
     private func next() {
@@ -73,16 +75,32 @@ struct WorkoutView: View {
         let done = setsDone[e.id] ?? 0
         let w = weights[e.name] ?? 0
         return ScrollView {
-            VStack(spacing: 22) {
+            VStack(spacing: DS.s3) {
                 Text(e.kind == .warm ? "Calentamiento" : e.kind == .main ? "Entrenamiento" : "Cardio final")
-                    .font(.subheadline.weight(.semibold)).foregroundColor(.secondary).padding(.top, 28)
+                    .font(.subheadline.weight(.semibold)).foregroundColor(.secondary).padding(.top, DS.s3)
+                Coach(mood: isDone(e) ? .feliz : .serio,
+                      lines: isDone(e) ? ["¡Eso! Uno menos."] : done > 0 ? ["Buena. Respira y dale a la otra."] : ["Cuida la postura, yo vigilo.", "Despacio y bien hecho."],
+                      size: 56)
+                    .padding(.horizontal, DS.s3)
+                ZStack {
+                    Circle().stroke(Color.white.opacity(0.1), lineWidth: 8)
+                    Circle().trim(from: 0, to: CGFloat(done) / CGFloat(e.sets))
+                        .stroke(DS.accent, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(.spring(response: 0.6), value: done)
+                    Circle().fill(isDone(e) ? Color.green : DS.accent).padding(16)
+                    Image(systemName: isDone(e) ? "checkmark" : e.icon).font(.system(size: 56, weight: .bold)).foregroundColor(.white)
+                }
+                .frame(width: 160, height: 160)
+                    .scaleEffect(page < items.count && items[page].id == e.id ? 1 : 0.7)
+                    .animation(.spring(response: 0.5, dampingFraction: 0.6), value: page)
                 Text(e.name).font(.system(size: 32, weight: .bold, design: .rounded)).multilineTextAlignment(.center)
                 if !e.detail.isEmpty { Text(e.detail).font(.body).foregroundColor(.secondary).multilineTextAlignment(.center) }
-                if !e.reps.isEmpty { Text(e.reps).font(.system(size: 46, weight: .heavy, design: .rounded)).foregroundColor(.blue) }
+                if !e.reps.isEmpty { Text(e.reps).font(.system(size: 46, weight: .heavy, design: .rounded)).foregroundColor(.primary) }
                 if e.sets > 1 {
                     HStack(spacing: 10) {
                         ForEach(0..<e.sets, id: \.self) { i in
-                            Circle().fill(i < done ? Color.green : Color(.tertiarySystemFill)).frame(width: 18, height: 18)
+                            Capsule().fill(i < done ? DS.accent : Color.white.opacity(0.16)).frame(width: 40, height: 8)
                                 .animation(.spring(), value: done)
                         }
                     }
@@ -99,10 +117,8 @@ struct WorkoutView: View {
                 }
                 if let s = e.seconds { CountdownView(total: s) }
                 Button { completeSet(e) } label: {
-                    Label(isDone(e) ? "Hecho" : (e.sets > 1 ? "Serie \(done + 1) de \(e.sets)" : "Hecho"), systemImage: isDone(e) ? "checkmark.circle.fill" : "checkmark")
-                        .font(.title3.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(isDone(e) ? Color.green : Color.blue, in: Capsule()).foregroundColor(.white)
-                }.padding(.horizontal, 30)
+                    PrimaryLabel(title: isDone(e) ? "Hecho" : (e.sets > 1 ? "Serie \(done + 1) de \(e.sets)" : "Hecho"), icon: isDone(e) ? "checkmark.circle.fill" : "checkmark", tint: isDone(e) ? .green : DS.accent)
+                }.buttonStyle(PressStyle()).padding(.horizontal, DS.s4)
                 if !e.name.hasPrefix("Caminadora") {
                     Button { openHowTo(e.name) } label: { Label("Cómo se hace", systemImage: "play.circle") }
                 }
@@ -147,3 +163,4 @@ struct CountdownView: View {
         }
     }
 }
+
