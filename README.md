@@ -1,5 +1,4 @@
-# Mi rutina (app nativa de iPhone)
-1. Sube todo este contenido a un repositorio de GitHub (rama main).
-2. Pestaña Actions > "Build iOS" > Run workflow. Espera unos minutos.
-3. Descarga el artefacto "MiRutina-ipa", extrae MiRutina.ipa.
-4. Instálalo en el iPhone con Sideloadly (Apple ID gratis). Dura 7 días; repite el paso 4 para renovar.
+# Mi rutina (app nativa de iPhone) - v2
+1. Sube este contenido al repositorio (rama main), reemplazando lo anterior.
+2. Actions > "Build iOS" > Run workflow. Descarga el artefacto MiRutina-ipa.
+3. Instala MiRutina.ipa con Sideloadly (la app y su extension de Live Activity se firman juntas).
