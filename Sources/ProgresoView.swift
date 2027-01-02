@@ -12,71 +12,68 @@ struct ProgresoView: View {
                 VStack(spacing: 16) {
                     let m = store.weekCounts()
                     let thisW = m[ymd(weekStart(Date()))] ?? 0
-                    HStack(spacing: 12) {
-                        stat("flame.fill", .orange, "\(store.streak)", store.t(store.streak == 1 ? "streak1" : "streakN"))
-                        stat("dumbbell.fill", .accentColor, "\(store.data.sessions.count)", store.t("stat.times"))
-                        stat("calendar", .green, "\(thisW)/\(store.data.settings.goal)", store.t("stat.week"))
-                    }
-                    bars(m)
-                    history
-                    weightsCard
+                    Coach(mood: store.streak > 0 ? .feliz : .serio, lines: store.streak > 0 ? [T("¡Esa racha va linda! No me la dañes."), T("Así me gusta, constancia.")] : [T("La racha empieza con un día. Uno."), T("Cero por ahora. Tiene arreglo.")])
+                    Hero(icon: "flame.fill") {
+                        Text("\(store.streak)").font(.system(size: 64, weight: .bold, design: .rounded))
+                        Text(store.streak == 1 ? T("semana de racha") : T("semanas de racha")).font(.headline)
+                        HStack {
+                            Stat(value: "\(store.data.sessions.count)", label: T("veces que has ido"))
+                            Stat(value: "\(thisW)/4", label: T("esta semana"))
+                        }.padding(.top, DS.s2)
+                    }.appear(0)
+                    bars(m).appear(1)
+                    CatCard(streak: store.streak)
+                    history.appear(2)
+                    WeightChart()
                     VStack(spacing: 0) {
-                        actionRow("calendar.badge.plus", .accentColor, store.t("past")) { showPast = true }
+                        actionRow("calendar.badge.plus", DS.accent, T("Registrar un día que olvidé")) { showPast = true }
                         Divider().padding(.leading, 52)
-                        actionRow("moon.zzz.fill", .orange, store.t("off.set")) { showOff = true }
+                        actionRow("moon.zzz.fill", DS.accent, T("Programar descanso")) { showOff = true }
                         Divider().padding(.leading, 52)
-                        actionRow("trash.fill", .red, store.t("undo")) { store.undoLast() }
+                        actionRow("trash.fill", .red, T("Borrar la última sesión")) { store.undoLast() }
                     }
                     .padding(.horizontal, 16)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.radius, style: .continuous))
                 }.padding()
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle(store.t("tab.progress"))
+            .background(DS.bg.ignoresSafeArea())
+            .navigationTitle(T("Progreso"))
             .onAppear { withAnimation(.spring(response: 0.8, dampingFraction: 0.75)) { grown = true } }
         }
-        .sheet(isPresented: $showPast) { PastSheet().environmentObject(store).themed(store) }
-        .sheet(isPresented: $showOff) { OffSheet().environmentObject(store).themed(store) }
-    }
-
-    private func stat(_ icon: String, _ color: Color, _ big: String, _ small: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon).foregroundColor(color).font(.title3)
-            Text(big).font(.system(size: 30, weight: .bold, design: .rounded))
-            Text(small).font(.caption).foregroundColor(.secondary)
-        }.card()
+        .sheet(isPresented: $showPast) { PastSheet().environmentObject(store) }
+        .sheet(isPresented: $showOff) { OffSheet().environmentObject(store) }
     }
 
     private func bars(_ m: [String: Int]) -> some View {
         let now = weekStart(Date())
-        let goal = store.data.settings.goal
         return VStack(alignment: .leading, spacing: 12) {
-            Text(store.t("bars")).font(.headline)
+            Text(T("Últimas 8 semanas")).font(.headline)
             HStack(alignment: .bottom, spacing: 8) {
                 ForEach(0..<8, id: \.self) { i in
                     let w = addDays(now, -7 * (7 - i))
                     let n = m[ymd(w)] ?? 0
                     VStack(spacing: 6) {
+                        Text(n > 0 ? "\(n)" : " ").font(.caption.bold()).foregroundColor(DS.accent)
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(n >= goal ? Color.accentColor : Color(.tertiarySystemFill))
+                            .fill(n >= 3 ? DS.accent : Color.white.opacity(0.16))
                             .frame(height: grown ? max(6, CGFloat(n) * 24) : 6)
                         Text(dm(ymd(w))).font(.system(size: 10)).foregroundColor(.secondary)
                     }.frame(maxWidth: .infinity)
                 }
-            }.frame(height: 130, alignment: .bottom)
+            }.frame(height: 160, alignment: .bottom)
         }.card()
     }
 
     private var history: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(store.t("history")).font(.headline)
-            if store.data.sessions.isEmpty { Text(store.t("nohist")).foregroundColor(.secondary) }
+            Text(T("Historial")).font(.headline)
+            if store.data.sessions.isEmpty { Text(T("Aún no hay sesiones. Empieza desde Hoy.")).foregroundColor(.secondary) }
             ForEach(Array(store.data.sessions.suffix(7).reversed())) { s in
                 HStack {
-                    Image(systemName: "checkmark.circle.fill").foregroundColor(.green)
+                    IconTile(icon: DS.dayIcons[s.day])
                     VStack(alignment: .leading) {
-                        Text("\(store.t("day")) \(s.day + 1)").font(.body.weight(.medium))
-                        Text(store.t("d\(s.day)")).font(.footnote).foregroundColor(.secondary)
+                        Text(T("Día %@", "\(s.day + 1)")).font(.body.weight(.medium))
+                        Text(routine[s.day].displayTitle).font(.footnote).foregroundColor(.secondary)
                     }
                     Spacer()
                     Text(dm(s.date)).foregroundColor(.secondary)
@@ -85,29 +82,11 @@ struct ProgresoView: View {
         }.card()
     }
 
-    @ViewBuilder private var weightsCard: some View {
-        let names = store.data.weights.keys.sorted().filter { !(store.data.weights[$0] ?? []).isEmpty }
-        if !names.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(store.t("weights")).font(.headline)
-                ForEach(names, id: \.self) { n in
-                    let a = store.data.weights[n] ?? []
-                    let diff = (a.last?.kg ?? 0) - (a.first?.kg ?? 0)
-                    HStack {
-                        Text(NAMES[n] == nil ? n : (store.data.settings.lang == .es ? n : (store.data.settings.lang == .en ? NAMES[n]!.0 : NAMES[n]!.1)))
-                        Spacer()
-                        Text("\(kgText(a.last?.kg ?? 0)) kg" + (diff > 0 ? " · +\(kgText(diff))" : "")).foregroundColor(.secondary)
-                    }
-                }
-            }.card()
-        }
-    }
-
     private func actionRow(_ icon: String, _ color: Color, _ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: icon).foregroundColor(.white).frame(width: 30, height: 30)
-                    .background(color, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(color == .red ? Color.red : Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 Text(title).foregroundColor(.primary)
                 Spacer()
                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundColor(Color(.tertiaryLabel))
@@ -124,17 +103,17 @@ struct PastSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(footer: Text(store.raw("pastHelp"))) {
-                    DatePicker(store.raw("date"), selection: $date, in: ...Date(), displayedComponents: .date)
-                    Picker(store.raw("day"), selection: $day) { ForEach(0..<4) { Text("\(store.raw("day")) \($0 + 1)").tag($0) } }
+                Section(footer: Text(T("Para un entrenamiento que sí hiciste pero se te olvidó terminar."))) {
+                    DatePicker(T("Fecha"), selection: $date, in: ...Date(), displayedComponents: .date)
+                    Picker(T("Día de la rutina"), selection: $day) { ForEach(0..<4) { Text(T("Día %@", "\($0 + 1)")).tag($0) } }
                 }
             }
-            .navigationTitle(store.raw("past"))
+            .navigationTitle(T("Registrar un día"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(store.raw("cancel")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(T("Cancelar")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(store.raw("save")) { store.finish(day: day, done: routine[day].all.count, total: routine[day].all.count, date: date); dismiss() }
+                    Button(T("Guardar")) { store.finish(day: day, done: routine[day].all.count, total: routine[day].all.count, date: date); dismiss() }
                 }
             }
             .onAppear { day = store.nextDay }
@@ -150,16 +129,16 @@ struct OffSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(footer: Text(store.raw("off.safe"))) {
-                    DatePicker(store.raw("from"), selection: $from, displayedComponents: .date)
-                    DatePicker(store.raw("to"), selection: $to, in: from..., displayedComponents: .date)
+                Section(footer: Text(T("Tu racha no se rompe las semanas de descanso."))) {
+                    DatePicker(T("Desde"), selection: $from, displayedComponents: .date)
+                    DatePicker(T("Hasta"), selection: $to, in: from..., displayedComponents: .date)
                 }
             }
-            .navigationTitle(store.raw("off.set"))
+            .navigationTitle(T("Programar descanso"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(store.raw("cancel")) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button(store.raw("save")) { store.addOff(from, max(from, to)); dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(T("Cancelar")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(T("Programar")) { store.addOff(from, max(from, to)); dismiss() } }
             }
         }.presentationDetents([.medium])
     }

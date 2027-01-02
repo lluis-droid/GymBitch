@@ -4,9 +4,15 @@ import SwiftUI
 enum DS {
     static let s1: CGFloat = 8, s2: CGFloat = 16, s3: CGFloat = 24, s4: CGFloat = 32
     static let radius: CGFloat = 16
-    static let accent = Color(red: 10/255, green: 132/255, blue: 1)
-    static let bg = Color(red: 28/255, green: 28/255, blue: 30/255)
-    static let surface = Color(red: 44/255, green: 44/255, blue: 46/255)
+    // nombre, acento, fondo, superficie
+    static let themes: [(String, UInt, UInt, UInt)] = [
+        ("Grafito", 0x0A84FF, 0x1C1C1E, 0x2C2C2E), ("Negro", 0x0A84FF, 0x000000, 0x1C1C1E),
+        ("Bosque", 0x2E8B62, 0x141A17, 0x1F2823), ("Noche", 0x5E5CE6, 0x111723, 0x1C2433)]
+    private static var theme: (String, UInt, UInt, UInt) { themes[min(max(Prefs.d.integer(forKey: "theme"), 0), themes.count - 1)] }
+    private static func hex(_ v: UInt) -> Color { Color(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255) }
+    static var accent: Color { hex(theme.1) }
+    static var bg: Color { hex(theme.2) }
+    static var surface: Color { hex(theme.3) }
     static let dayIcons = ["figure.strengthtraining.traditional", "figure.rower", "figure.strengthtraining.functional", "figure.core.training"]
 }
 

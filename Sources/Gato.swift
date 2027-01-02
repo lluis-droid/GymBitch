@@ -6,6 +6,7 @@ enum Mood { case serio, feliz, dormido }
 struct Gato: View {
     var mood: Mood = .serio
     var size: CGFloat = 72
+    @AppStorage("streak") private var streak = 0
 
     var body: some View {
         Canvas { ctx, s in
@@ -42,6 +43,16 @@ struct Gato: View {
             if mood == .serio { line([(28, 48), (43, 52)], 3.5); line([(72, 48), (57, 52)], 3.5) }
             ctx.fill(path([(46, 68), (54, 68), (50, 72)]), with: white)
             line([(43, 78), (50, 74), (57, 78)], 2.5)
+            let gold = GraphicsContext.Shading.color(Color(red: 1, green: 0.8, blue: 0.2))
+            if streak >= 2 {
+                for x in [CGFloat(36), 64] { ctx.stroke(Path(roundedRect: CGRect(x: x - 11, y: 50, width: 22, height: 18), cornerRadius: 6), with: blue, lineWidth: 3) }
+                ctx.stroke(path([(47, 57), (53, 57)]), with: blue, lineWidth: 3)
+            }
+            if streak >= 4 {
+                ctx.stroke(path([(28, 81), (38, 90), (50, 94), (62, 90), (72, 81)]), with: gold, style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [1, 6]))
+                ctx.fill(oval(45, 90, 10, 10), with: gold)
+            }
+            if streak >= 8 { ctx.fill(path([(36, 30), (34, 8), (43, 18), (50, 3), (57, 18), (66, 8), (64, 30)]), with: gold) }
             line([(8, 66), (27, 69)], 2); line([(9, 76), (27, 74)], 2)
             line([(92, 66), (73, 69)], 2); line([(91, 76), (73, 74)], 2)
         }
